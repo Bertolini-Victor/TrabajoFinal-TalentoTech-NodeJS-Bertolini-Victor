@@ -1,87 +1,125 @@
 # Trabajo Final - Talento Tech - NodeJS
 
-Proyecto final del módulo de **Backend con Node.js** del programa **Talento Tech**.
-
-## Descripción
-
-Aplicación de **línea de comandos (CLI)** hecha con Node.js que permite gestionar productos consumiendo la API pública [FakeStore API](https://fakestoreapi.com/docs). Desde la terminal se pueden consultar todos los productos, consultar un producto puntual, crear uno nuevo y eliminar uno existente.
-
-> **Nota:** FakeStore API es una API de prueba. Las operaciones `POST` y `DELETE` devuelven una respuesta simulada, pero no modifican datos reales.
+API REST para la gestión de productos desarrollada con Node.js, Express, Firebase Cloud Firestore y autenticación mediante JWT.
 
 ## Tecnologías utilizadas
 
-- **Node.js 18 o superior** (usa `fetch` nativo y `await` de nivel superior)
-- **ESModules** (`"type": "module"` en `package.json`)
-- **Sin dependencias externas**
+- **Node.js** con ESModules (`"type": "module"`)
+- **Express** (`^5.3.0`)
+- **CORS** (`^2.8.6`)
+- **body-parser** (`^2.4.0`)
+- **dotenv** (`^18.0.10`)
+- **Firebase / Cloud Firestore** (`^13.4.0`)
+- **jsonwebtoken** (`^9.0.3`)
 
-## Instalación
+## Instalación y configuración
 
 1. Clonar el repositorio:
 
 ```bash
-    git clone https://github.com/Bertolini-Victor/TrabajoFinal-TalentoTech-NodeJS-Bertolini-Victor.git
+git clone https://github.com/Bertolini-Victor/TrabajoFinal-TalentoTech-NodeJS-Bertolini-Victor.git
+cd TrabajoFinal-TalentoTech-NodeJS-Bertolini-Victor
 ```
 
-2.Entrar al directorio del proyecto:
+2. Instalar las dependencias:
 
 ```bash
-    cd TrabajoFinal-TalentoTech-NodeJS-Bertolini-Victor
+npm install
 ```
 
-No hace falta ejecutar `npm install`, ya que el proyecto no tiene dependencias.
+3. Configurar las variables de entorno:
 
-## Uso
-
-Todos los comandos se ejecutan con el script `start`:
+Copiar el archivo `.env.example` a `.env` y completar los valores correspondientes (credenciales de Firebase, secreto JWT y credenciales de administrador):
 
 ```bash
-npm run start <MÉTODO> <recurso> [argumentos]
+cp .env.example .env
 ```
 
-### Comandos disponibles
-
-| Acción | Comando | Ejemplo |
-| :--- | :--- | :--- |
-| Listar todos los productos | `npm run start GET products` | `npm run start GET products` |
-| Consultar un producto | `npm run start GET products/<productId>` | `npm run start GET products/15` |
-| Crear un producto | `npm run start POST products <title> <price> <category>` | `npm run start POST products T-Shirt-Rex 300 remeras` |
-| Eliminar un producto | `npm run start DELETE products/<productId>` | `npm run start DELETE products/7` |
-
-### Ejemplo de salida
+4. Iniciar el servidor:
 
 ```bash
-$ npm run start POST products T-Shirt-Rex 300 remeras
-
-Producto creado con éxito:
-{ title: 'T-Shirt-Rex', price: 300, category: 'remeras', id: 21 }
+npm run start
 ```
 
-### Consideraciones
+El servidor quedará escuchando en `http://localhost:3000` (o el puerto configurado en `PORT`).
 
-- Si el título tiene espacios, va entre comillas:
+## Endpoints
 
-```bash
-    npm run start POST products "Remera Rex" 300 remeras
+### Autenticación
+
+| Método | Ruta | Descripción | Autenticación |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/login` | Valida credenciales (`email`, `password`) y devuelve un Bearer Token JWT | Pública |
+
+Ejemplo de cuerpo de petición para `POST /auth/login`:
+
+```json
+{
+  "email": "admin@talentotech.com",
+  "password": "admin123"
+}
 ```
 
-El precio debe ser un número válido.
+### Productos
 
-- El `productId` debe ser un número entero positivo.
-- Si el comando está incompleto o no se reconoce, el programa muestra un mensaje de ayuda con el uso correcto.
+| Método | Ruta | Descripción | Autenticación |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/products` | Devuelve todos los productos almacenados en Firestore | Pública |
+| `GET` | `/api/products/:id` | Devuelve el producto correspondiente al ID indicado | Pública |
+| `POST` | `/api/products/create` | Crea un nuevo producto en Firestore | Bearer Token |
+| `DELETE` | `/api/products/:id` | Elimina el producto correspondiente al ID indicado | Bearer Token |
 
-## Manejo de errores
+Ejemplo de cuerpo de petición para `POST /api/products/create`:
 
-- **Validación de argumentos:** se controla que existan `title`, `price` y `category`, que el precio sea numérico y que el ID sea válido.
-- **Errores de red o HTTP:** se capturan con `try/catch` y se muestra un mensaje claro en consola.
-- **Producto inexistente:** la API responde vacío en lugar de un 404, por lo que el programa lo detecta e informa que no se encontró el producto.
+```json
+{
+  "title": "Mousepad XL Gamer",
+  "price": 14500,
+  "category": "accesorios",
+  "description": "Mousepad antideslizante 80x30cm"
+}
+```
+
+Para las rutas protegidas, incluir el header:
+
+```text
+Authorization: Bearer <token>
+```
+
+### Manejo de errores
+
+- **400 Bad Request:** datos obligatorios faltantes o inválidos.
+- **401 Unauthorized:** credenciales inválidas o token de autenticación ausente.
+- **403 Forbidden:** token inválido o expirado.
+- **404 Not Found:** producto inexistente o ruta desconocida.
+- **500 Internal Server Error:** error inesperado en el servidor o en la comunicación con Firestore.
 
 ## Estructura del proyecto
 
 ```text
 .
-├── index.js       # Lógica principal del CLI
-├── package.json   # Configuración del proyecto y script start
-└── README.md
+├── index.js
+├── package.json
+├── .env.example
+├── .gitignore
+├── README.md
+└── src/
+    ├── config/
+    │   ├── firebase.js
+    │   └── jwt.js
+    ├── controllers/
+    │   ├── auth.controller.js
+    │   └── products.controller.js
+    ├── middlewares/
+    │   └── auth.middleware.js
+    ├── models/
+    │   └── products.model.js
+    ├── routes/
+    │   ├── auth.routes.js
+    │   └── products.routes.js
+    └── services/
+        ├── auth.service.js
+        └── products.service.js
 ```
 
 ## Autor
