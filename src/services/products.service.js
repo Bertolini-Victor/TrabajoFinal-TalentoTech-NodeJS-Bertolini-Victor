@@ -1,15 +1,17 @@
+import * as productsModel from "../models/products.model.js";
+
 export async function getAllProducts() {
-	return [];
+	return await productsModel.getAllProducts();
 }
 
 export async function getProductById(id) {
-	return null;
+	return await productsModel.getProductById(id);
 }
 
 export async function createProduct(productData) {
-	return productData;
+	return await productsModel.createProduct(productData);
 }
 
 export async function deleteProduct(id) {
-	return false;
+	return await productsModel.deleteProduct(id);
 }
